@@ -1,6 +1,6 @@
 # Phần mở rộng
 
-Các điểm vào dưới đây là TODO chưa cài. Cách kiểm và tính điểm ở [STRETCH](../docs/STRETCH.md).
+Điều kiện, cách kiểm và điểm của từng phần nằm trong [STRETCH](../docs/STRETCH.md).
 
 | Mã | Lệnh hoặc điểm vào | Bằng chứng |
 |---|---|---|
@@ -20,3 +20,19 @@ Các điểm vào dưới đây là TODO chưa cài. Cách kiểm và tính đi�
 | S14 | `retention.contract_retention_days`, `retention_plan`, `dsar_deadlines` | Kế hoạch retention và hạn DSAR |
 
 `ol_facets.py` là helper có sẵn để kiểm facet parent và jobType theo schema đã vendor.
+
+## Tái lập bằng chứng
+
+Dùng môi trường khóa gói với extra gx và obs cho S1, S12 và S13. Đặt mô hình ở chế độ mock khi chạy phép kiểm S5 và tắt thống kê sử dụng của GX, MLflow trong shell chạy lab. Cài hoặc chỉ định OPA theo hướng dẫn S3. DCC dùng datacontract-cli 1.2.12 trong môi trường công cụ riêng.
+
+```powershell
+$env:LLM_MODE = "mock"
+$env:GX_ANALYTICS_ENABLED = "false"
+$env:MLFLOW_DISABLE_TELEMETRY = "true"
+python run.py all
+python stretch/dcc_parity.py
+python stretch/draft_contract.py --out .work/s5-review
+python stretch/erasure.py
+```
+
+Sau khi Marquez sẵn sàng, chạy `python stretch/replay_lineage.py` để kiểm mã HTTP, run ID và hướng cạnh từ facet đã lưu. Lệnh `python -m pytest -m stretch --junitxml results/stretch/checks.xml` chạy cả phép kiểm DCC và Marquez khi công cụ và dịch vụ được cấp. Trong phép thử S13 với Pushgateway, gửi lô WARN rồi HOLD vào cùng job và đọc cả mức HOLD lẫn mốc thành công qua Prometheus. Chỉ WARN cập nhật mốc trong phép thử đó.

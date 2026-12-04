@@ -1,8 +1,15 @@
+from datetime import timedelta
+
+from lib.clock import parse_utc, utc
+
+
 def validate_raci(change_raci: dict) -> dict:
     """Nhận {vai_trò: "A"|"R"|"C"|"I"}. Trả {"valid": bool, "accountable": tên vai trò A hoặc None}.
     Hợp lệ khi có đúng một A và ít nhất một R.
     """
-    raise NotImplementedError("TODO S10: validate_raci")
+    accountable = [role for role, code in change_raci.items() if code == "A"]
+    valid = len(accountable) == 1 and "R" in change_raci.values() and set(change_raci.values()) <= set("ARCI")
+    return {"valid": valid, "accountable": accountable[0] if valid else None}
 
 
 def escalation_decision(incident: dict, charter: dict) -> dict:
@@ -15,4 +22,19 @@ def escalation_decision(incident: dict, charter: dict) -> dict:
 
     Khi bị kẹt, xem Track 5 Ngày 2 (charter) và Ngày 5 (leo thang).
     """
-    raise NotImplementedError("TODO S10: escalation_decision")
+    raci = charter["change_raci"]
+    if not validate_raci(raci)["valid"]:
+        raise ValueError("Ma trận RACI không hợp lệ")
+    rule = next((row for row in charter["escalation"] if row["severity"] == incident["severity"]), None)
+    if rule is None:
+        raise ValueError("Mức độ sự cố chưa có quy tắc leo thang")
+
+    affected = set(incident["columns"])
+    return {
+        "incident_id": incident["id"],
+        "decider": rule["decider"], "exception_approver": rule["exception_approver"],
+        "respond_by": utc(parse_utc(incident["detected_at"]) + timedelta(minutes=rule["respond_minutes"])),
+        "notify": sorted(row["id"] for row in charter["consumers"] if affected.intersection(row["columns"])),
+        "consulted": sorted(role for role, code in raci.items() if code == "C"),
+        "evidence": ["results/gate.json", "results/ci/summary.json", "results/lineage/full/events.jsonl"],
+    }

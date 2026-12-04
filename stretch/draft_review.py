@@ -14,4 +14,18 @@ def review(document: dict, orders: Contract, customers: Contract) -> list[str]:
 
     Khi bị kẹt, xem docs/PSEUDOCODE.md và B-M1 s97.
     """
-    raise NotImplementedError("TODO S5: review")
+    draft = Contract(document, "")
+    columns = contract_columns(draft)
+    approved_orders = contract_columns(orders)
+    approved_phone = contract_columns(customers)["phone"]
+    issues = []
+    if columns.get("phone", {}).get("classification") != approved_phone.get("classification"):
+        issues.append("PHONE_CLASSIFICATION")
+    if bool(columns.get("amount_vnd", {}).get("required")) != bool(approved_orders["amount_vnd"].get("required")):
+        issues.append("AMOUNT_REQUIRED")
+    draft_status = columns.get("status", {})
+    if set(enum(draft_status) or []) != set(enum(approved_orders["status"]) or []):
+        issues.append("STATUS_ENUM")
+    if contract_primary_key(draft) != contract_primary_key(orders):
+        issues.append("PRIMARY_KEY")
+    return issues

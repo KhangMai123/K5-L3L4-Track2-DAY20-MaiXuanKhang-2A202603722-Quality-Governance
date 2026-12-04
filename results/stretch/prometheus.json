@@ -1,0 +1,10 @@
+{
+  "warn_http": 200,
+  "hold_http": 200,
+  "last_success_before_hold": 1796347800.0,
+  "last_success_after_hold": 1796347800.0,
+  "prometheus_after_hold": {
+    "n20_quality_batch_action_level": 3.0,
+    "n20_quality_last_success_timestamp_seconds": 1796347800.0
+  }
+}

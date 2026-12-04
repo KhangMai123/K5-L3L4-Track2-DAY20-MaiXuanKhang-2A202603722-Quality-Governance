@@ -35,14 +35,22 @@ jobs:
       - name: Run gate with base registry
         working-directory: base
         run: |
-          # TODO CP3: invoke the trusted CLI with base metadata and head inputs.
-          # CLI: the `ci` subcommand of run.py in .venv (see `python run.py ci --help`).
-          # From base (relative to base/): --base contracts/orders.odcs.yaml,
-          #   --approvals contracts/approvals.json, --ownership contracts/ownership.yaml, --out results/ci
-          # From head: --proposed ../head/contracts/orders.odcs.yaml,
-          #   --migration ../head/tests/fixtures/cp3/status_migration.json,
-          #   --rows ../head/tests/fixtures/cp3/orders_v2.jsonl
-          exit 1
+          # Read the three head inputs as data and keep all executable code in base.
+          for input in contracts/orders.odcs.yaml tests/fixtures/cp3/status_migration.json tests/fixtures/cp3/orders_v2.jsonl; do
+            expected="$GITHUB_WORKSPACE/head/$input"
+            if [[ -L "$expected" || "$(realpath -m -- "$expected")" != "$expected" ]]; then
+              echo "Unexpected symbolic link in candidate input: $input" >&2
+              exit 1
+            fi
+          done
+          .venv/bin/python run.py ci \
+            --base contracts/orders.odcs.yaml \
+            --approvals contracts/approvals.json \
+            --ownership contracts/ownership.yaml \
+            --proposed ../head/contracts/orders.odcs.yaml \
+            --migration ../head/tests/fixtures/cp3/status_migration.json \
+            --rows ../head/tests/fixtures/cp3/orders_v2.jsonl \
+            --out results/ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
